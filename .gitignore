@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# Tools
+.ruff_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Quarto
+.quarto/
+report_files/
+*_cache/
+
+# Results are small and committed so the report renders without rerunning.

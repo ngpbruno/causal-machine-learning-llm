@@ -1,0 +1,120 @@
+# Settings for every experiment. Paths are relative to the repository root.
+#
+# Choose a size profile on the command line, e.g.
+#   uv run main.py --profile quick   # laptop CPU (smaller samples)
+#   uv run main.py --profile full    # GPU, e.g. a free Colab T4 (report numbers)
+
+seed: 2026
+device: auto  # "auto" uses CUDA when available, otherwise CPU
+
+model_name: distilbert/distilgpt2
+reward_model_name: lvwerra/distilbert-imdb
+
+dataset:
+  path: stanfordnlp/imdb
+  split: test
+  text_column: text
+
+prompt_tokens: 8      # every prompt is cut to exactly this many tokens
+response_tokens: 20   # every response has exactly this many tokens
+sample_batch_size: 64
+score_batch_size: 32
+
+data_dir: data
+figure_dir: figures
+
+profiles:
+  quick:
+    n_pool: 2000       # logged responses from pi_0 (one per prompt)
+    n_truth: 1000      # held-out prompts used to compute true policy values
+    truth_repeats: 2   # responses per held-out prompt for the true values
+    n_sub: 500         # logged responses used by each replication
+    n_reps: 200        # replications drawn from the pool
+    loop_rounds: 4     # fine-tuning rounds in the closed loop
+    loop_samples: 1000 # responses sampled per round
+    loop_seeds: 1      # independent runs of the closed loop
+  full:
+    n_pool: 8000
+    n_truth: 4000
+    truth_repeats: 5   # 4000 x 5 = 20000 responses per policy
+    n_sub: 1000
+    n_reps: 500
+    loop_rounds: 5
+    loop_samples: 2000
+    loop_seeds: 3
+
+static:
+  deltas: [0.5, 1.0, 2.0, 3.0]  # logit bias added to positive words
+  lengths: [4, 8, 12, 16, 20]   # response prefixes used for ESS by length
+  positive_words:
+    - great
+    - good
+    - best
+    - love
+    - loved
+    - wonderful
+    - excellent
+    - amazing
+    - beautiful
+    - perfect
+    - brilliant
+    - fantastic
+    - enjoyed
+    - fun
+    - favorite
+    - superb
+    - outstanding
+    - masterpiece
+    - recommend
+    - incredible
+    - awesome
+    - touching
+    - delightful
+    - charming
+    - hilarious
+    - funny
+    - nice
+    - happy
+    - liked
+    - enjoy
+    - impressive
+    - stunning
+    - powerful
+    - moving
+    - gem
+    - classic
+    - solid
+    - entertaining
+    - lovely
+    - terrific
+    - remarkable
+    - memorable
+    - clever
+    - sweet
+    - beautifully
+    - perfectly
+    - wonderfully
+    - superbly
+    - fascinating
+    - refreshing
+
+reward_model:
+  n_folds: 2
+  max_features: 300   # small on purpose: the reward model should be imperfect
+  alpha: 1.0          # ridge penalty
+
+loop:
+  keep_fraction: 0.25
+  learning_rate: 5.0e-5
+  epochs: 1
+  train_batch_size: 16
+  beta: 0.5           # strength of the KL penalty in both regulated arms
+  alt_delta: 1.0      # fixed alternative policy evaluated with each round's logs
+  n_examples: 5       # example responses saved per arm and round (first seed)
+  # Each arm: name and regulator. "reverse" penalises KL(pi_k || pi_0) on the
+  # responses the loop selected (the RLHF penalty); "forward" penalises
+  # KL(pi_0 || pi_k) on fresh responses from pi_0.
+  arms:
+    - {name: unregulated, regulator: none}
+    - {name: reverse-KL, regulator: reverse}
+    - {name: forward-KL, regulator: forward}
